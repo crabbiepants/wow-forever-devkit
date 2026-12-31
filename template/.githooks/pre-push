@@ -1,7 +1,7 @@
 #!/bin/sh
 # Normal pushes to main are fine. This stops force pushes, branch deletion, and merge commits.
 stop() { echo "Stopped: $1" >&2; exit 1; }
-while read -r local_ref local_id remote_ref remote_id; do
+while read -r _ local_id remote_ref remote_id; do
     [ "$remote_ref" = "refs/heads/main" ] || continue
     case "$local_id" in *[!0]*) ;; *) stop "this would delete main." ;; esac
     case "$remote_id" in *[!0]*) ;; *) continue ;; esac
