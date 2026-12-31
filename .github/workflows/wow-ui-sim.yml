@@ -1,0 +1,27 @@
+name: WoW UI Sim smoke test
+
+on:
+  workflow_call:
+    inputs:
+      addon:
+        description: Addon directory name
+        required: true
+        type: string
+
+jobs:
+  retail-smoke:
+    name: Retail-profile smoke test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout caller repository
+        uses: actions/checkout@v4
+
+      # The default image is a Retail-profile smoke test. It is not authoritative
+      # WoW Forever coverage; Forever-specific behavior still needs in-game validation.
+      - name: Run wow-ui-sim
+        uses: osso/wow-ui-sim@v0.1.43
+        with:
+          addon: ${{ inputs.addon }}
+          image-tag: 0.1.43

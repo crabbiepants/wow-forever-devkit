@@ -1,0 +1,21 @@
+name: Devkit CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  self-check:
+    name: Validate scripts, manifest, and fixtures
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run self-check suite
+        run: ./scripts/test-self.sh

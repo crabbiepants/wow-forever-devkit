@@ -1,0 +1,5 @@
+test("__ADDON_NAME__ loads", function()
+    assert(C_AddOns, "C_AddOns API is unavailable")
+    assert(C_AddOns.IsAddOnLoaded, "C_AddOns.IsAddOnLoaded is unavailable")
+    assert(C_AddOns.IsAddOnLoaded("__ADDON_NAME__"), "__ADDON_NAME__ is not loaded")
+end)

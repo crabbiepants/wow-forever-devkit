@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: __ADDON_NAME__
+## Notes: WoW Forever addon
+## Author: crabbiepants
+## Version: 0.1.0
+## SavedVariables: __ADDON_NAME__DB
+
+__ADDON_NAME__.lua

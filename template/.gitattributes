@@ -1,0 +1,3 @@
+# Keep Unix line endings for Git hooks and shell scripts across Windows/macOS.
+.githooks/* text eol=lf
+tools/*.sh text eol=lf

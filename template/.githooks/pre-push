@@ -1,0 +1,11 @@
+#!/bin/sh
+# Normal pushes to main are fine. This stops force pushes, branch deletion, and merge commits.
+stop() { echo "Stopped: $1" >&2; exit 1; }
+while read -r local_ref local_id remote_ref remote_id; do
+    [ "$remote_ref" = "refs/heads/main" ] || continue
+    case "$local_id" in *[!0]*) ;; *) stop "this would delete main." ;; esac
+    case "$remote_id" in *[!0]*) ;; *) continue ;; esac
+    git merge-base --is-ancestor "$remote_id" "$local_id" 2>/dev/null || stop "this would overwrite commits on main. Pull first."
+    [ -z "$(git rev-list --merges "$remote_id..$local_id")" ] || stop "main doesn't take merge commits. Rebase instead."
+done
+exit 0

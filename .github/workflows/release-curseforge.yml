@@ -1,0 +1,93 @@
+name: Release to CurseForge
+
+on:
+  workflow_call:
+    inputs:
+      addon:
+        description: Addon folder name (matches package-as in .pkgmeta)
+        required: true
+        type: string
+      toc-file:
+        description: Path to the addon .toc file (defaults to <addon>.toc)
+        required: false
+        default: ""
+        type: string
+      expected-files:
+        description: Newline-separated sorted list of exact paths expected inside the release zip
+        required: false
+        default: ""
+        type: string
+      test-commands:
+        description: Optional newline-separated Lua 5.1 test commands to run before packaging
+        required: false
+        default: ""
+        type: string
+    secrets:
+      CF_API_KEY:
+        description: CurseForge API token (required on v* tag pushes)
+        required: false
+
+jobs:
+  release:
+    name: Package and upload ${{ inputs.addon }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check version, changelog, and token
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          ADDON_NAME: ${{ inputs.addon }}
+          TOC_FILE: ${{ inputs.toc-file }}
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+        run: |
+          set -euo pipefail
+          stop() { echo "::error::$1"; exit 1; }
+          toc="${TOC_FILE:-${ADDON_NAME}.toc}"
+          [ -f "$toc" ] || stop "TOC file not found: $toc"
+          version="$(sed -n 's/^## Version: *//p' "$toc" | tr -d '\r')"
+          [ -n "$version" ] || stop "$toc is missing a ## Version header."
+          [ "$GITHUB_REF_NAME" = "v$version" ] || stop "Tag is $GITHUB_REF_NAME, but $toc says $version."
+          [ -f CHANGELOG.md ] || stop "CHANGELOG.md not found."
+          grep -qxF "## $version" CHANGELOG.md || stop "CHANGELOG.md has no section for ## $version."
+          # Without CF_API_KEY, BigWigs packager skips upload while still reporting success.
+          [ -n "$CF_API_KEY" ] || stop "The CF_API_KEY secret is missing."
+
+      - name: Run Lua 5.1 tests
+        if: inputs.test-commands != ''
+        env:
+          TEST_COMMANDS: ${{ inputs.test-commands }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lua5.1
+          bash -e -c "$TEST_COMMANDS"
+
+      - name: Build dry-run zip
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          args: -d
+          pandoc: "false"
+
+      - name: Verify zip contents
+        if: inputs.expected-files != ''
+        env:
+          EXPECTED_FILES: ${{ inputs.expected-files }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$EXPECTED_FILES" | sed '/^[[:space:]]*$/d' | LC_ALL=C sort > expected.txt
+          unzip -Z1 .release/*.zip | grep -v '/$' | LC_ALL=C sort > actual.txt
+          diff -u expected.txt actual.txt
+          rm -f expected.txt actual.txt
+
+      - name: Upload to CurseForge
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          pandoc: "false"
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}

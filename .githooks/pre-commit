@@ -1,0 +1,7 @@
+#!/bin/sh
+# Keeps real email addresses, like a work one, out of the history.
+case "$(git var GIT_AUTHOR_IDENT) $(git var GIT_COMMITTER_IDENT)" in
+    *"@users.noreply.github.com>"*"@users.noreply.github.com>"*) exit 0 ;;
+esac
+echo "Stopped: this would put a non-noreply email address in history. Configure git user.email with your GitHub noreply address." >&2
+exit 1

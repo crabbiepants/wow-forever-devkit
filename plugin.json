@@ -1,0 +1,17 @@
+{
+  "name": "wow-addons",
+  "displayName": "WoW Forever Devkit",
+  "description": "Shared rules, templates, audits, and skills for WoW Forever addon projects: /bootstrap-addon, /code-review, /create-story, /release-curseforge, /see-game, and /update-pictures.",
+  "version": "1.0.0",
+  "author": {
+    "name": "crabbiepants",
+    "url": "https://github.com/crabbiepants"
+  },
+  "repository": "https://github.com/crabbiepants/wow-forever-devkit",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Audit all my WoW Forever addon repos for drift",
+    "Run a holistic Lua 5.1 / WoW Forever code review on this addon",
+    "Bootstrap a new WoW Forever addon repository"
+  ]
+}

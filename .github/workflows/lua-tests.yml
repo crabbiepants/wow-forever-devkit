@@ -1,0 +1,44 @@
+name: Lua 5.1 unit tests
+
+on:
+  workflow_call:
+    inputs:
+      syntax-files:
+        description: Space-separated Lua files to check with luac5.1 -p
+        required: false
+        default: ""
+        type: string
+      test-commands:
+        description: Newline-separated Lua 5.1 test commands to run
+        required: true
+        type: string
+
+jobs:
+  lua-tests:
+    name: Lua 5.1 syntax and unit tests
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lua 5.1
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lua5.1
+
+      - name: Syntax check
+        if: inputs.syntax-files != ''
+        env:
+          SYNTAX_FILES: ${{ inputs.syntax-files }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086
+          luac5.1 -p $SYNTAX_FILES
+
+      - name: Run standalone Lua tests
+        env:
+          TEST_COMMANDS: ${{ inputs.test-commands }}
+        run: |
+          set -euo pipefail
+          bash -e -c "$TEST_COMMANDS"
