@@ -108,9 +108,9 @@ The audit verifies canonical files, devkit linkage, reusable CI workflow usage, 
 
 Because this repository is public, **both public and private** addon repos can call its workflows directly—no duplicated YAML or manual version bumps across repos.
 
-### WoW UI Sim smoke test (`wow-ui-sim.yml`)
+### WoW UI Sim Forever tests (`wow-ui-sim.yml`)
 
-Loads your addon from its `.toc` and runs `tests/*.lua` in a pinned `wow-ui-sim` container:
+Loads your addon from its `.toc` and runs `tests/*.lua` under the **WoW Forever (`1.60.1` / Interface `16001`)** profile using `ghcr.io/crabbiepants/wow-ui-sim-forever:0.1.44` (built from upstream `Osso/wow-ui-sim` release tarballs and pinned `Gethe/wow-ui-source` UI by [`.github/workflows/build-forever-image.yml`](.github/workflows/build-forever-image.yml)):
 
 ```yaml
 jobs:
@@ -120,9 +120,16 @@ jobs:
       addon: AddonName
 ```
 
-Currently pinned to `osso/wow-ui-sim@v0.1.43` with `image-tag: 0.1.43`. Update both together in [`.github/workflows/wow-ui-sim.yml`](.github/workflows/wow-ui-sim.yml) and verify with `./scripts/test-self.sh`.
+Locally, prefer the native zero-Docker `WoW Sim Forever` app (macOS Apple Silicon `.dmg` or Windows 11 zip/installer):
 
-> **Test-profile note:** The published `0.1.43` Docker image runs the **Retail profile**, not authoritative WoW Forever coverage. Treat CI runs as a fast TOC/Lua/UI smoke test and keep a live WoW Forever in-game check for client-specific APIs, combat lockdown, secret values, and assets.
+```sh
+./scripts/update-sim.sh            # Install or update native WoW Sim Forever (macOS)
+./scripts/run-sim.sh /path/Addon   # Runs native WoW Sim Forever, falls back to Docker
+```
+
+On Windows 11, use `.\scripts\update-sim.ps1` and `.\scripts\run-sim.ps1`. To bump the pinned upstream `Osso/wow-ui-sim` version across the devkit, run `./scripts/update-sim.sh --bump` (or `.\scripts\update-sim.ps1 -Bump`), verify with `./scripts/test-self.sh`, and push to `main` so `build-forever-image.yml` publishes the new GHCR tag.
+
+> **Simulator note:** Even on the WoW Forever (`16001`) profile, simulated runs do not replace live WoW Forever verification for real combat lockdown, secret values, and in-game visuals/assets.
 
 ### Lua 5.1 syntax & unit tests (`lua-tests.yml`)
 
@@ -168,9 +175,10 @@ wow-forever-devkit/
 ├── plugin.json                  # Antigravity plugin manifest
 ├── rules/AGENTS.md              # Lean always-on cross-addon rules
 ├── skills/                      # On-demand agent skills & helper scripts
-├── scripts/                     # bootstrap-addon, audit-addon, install-plugin, test-self
+├── scripts/                     # bootstrap-addon, audit-addon, install-plugin, run-sim, update-sim, test-self
+├── docker/                      # Dockerfile.forever (packages upstream Linux Forever release for CI)
 ├── template/                    # Canonical addon files, hooks, link scripts, --new starter
-└── .github/workflows/           # Devkit CI + reusable wow-ui-sim, lua-tests, release-curseforge
+└── .github/workflows/           # Devkit CI, Forever image builder, reusable wow-ui-sim, lua-tests, release-curseforge
 ```
 
 Run the built-in self-check suite (also enforced by [Devkit CI](.github/workflows/ci.yml)) after any change to validate shell syntax/`shellcheck`, `plugin.json`, logo dimensions, rules size budget, `wow-ui-sim` version pin alignment, privacy guards, and end-to-end bootstrap/audit fixtures:

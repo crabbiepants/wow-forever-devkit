@@ -48,7 +48,7 @@ Review the codebase holistically like a senior architect and code reviewer, focu
 Run these whenever the workspace contains a `.toc` file:
 
 1. **Client simulation checks (`wow-ui-sim`, or AddonSim for `OneMoreQuest`)**
-   - For standard addons, run the repository's pinned `wow-ui-sim` smoke/behavior tests under `tests/*.lua` (for example, `bun run test:sim` or the pinned `ghcr.io/osso/wow-ui-sim` Docker command from `AGENTS.md`, using `--platform linux/amd64` on Apple Silicon). Do not treat a default Retail-profile `wow-ui-sim` image as proof of WoW Forever compatibility; keep a live Forever check for client-specific APIs, combat/protection, and assets.
+   - For standard addons, run the repository's pinned Forever `wow-ui-sim` tests under `tests/*.lua` (for example, `bun run test:sim`, `wow-forever-devkit/scripts/run-sim.sh`, or `ghcr.io/crabbiepants/wow-ui-sim-forever` via Docker). Even on the WoW Forever (`16001`) profile, keep a live WoW Forever check for real combat lockdown, secret values, and in-game visuals/assets.
    - **Exception:** `OneMoreQuest` intentionally retains AddonSim (`bun run test`, `bun addonsim check`) for its AddonTest integration; follow its `CLAUDE.md` instead of `wow-ui-sim`.
    - If Docker or the simulator is unavailable, report that explicitly and never silently count simulated behavior as verified.
 

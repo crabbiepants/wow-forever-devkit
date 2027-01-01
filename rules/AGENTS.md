@@ -51,8 +51,8 @@ If something can't be done cleanly with what Blizzard supports, say so and leave
 
 - **When to test:** run `luac -p`, the standalone Lua 5.1 suite, and `wow-ui-sim` tests (`tests/*.lua`) before syncing or committing whenever code, `.toc`, tests, or test workflows change. **Skip Lua and Docker runs for docs-only edits.**
 - Add a regression test for every bug fix or new behavior, keeping standalone Lua 5.1 tests separate from `wow-ui-sim` client tests.
-- Call `crabbiepants/wow-forever-devkit/.github/workflows/wow-ui-sim.yml@main` in CI (and match its pinned Docker tag locally with `--platform linux/amd64` on Apple Silicon). Never silently count a skipped or unavailable Docker run as passing.
-- The published `wow-ui-sim` image runs the **Retail profile**, not authoritative WoW Forever coverage—treat it as a smoke test and always state what still needs live WoW Forever verification.
+- Call `crabbiepants/wow-forever-devkit/.github/workflows/wow-ui-sim.yml@main` in CI (uses the WoW Forever `16001` image `ghcr.io/crabbiepants/wow-ui-sim-forever`). Locally, prefer native `WoW Sim Forever` via `scripts/run-sim.sh` (macOS) or `scripts/run-sim.ps1` (Windows 11), with Docker as fallback. Never silently count a skipped or unavailable simulator run as passing.
+- Even on the WoW Forever profile, simulator runs do not replace live WoW Forever checks for real combat lockdown, secret values, and in-game visuals/assets; always state what still needs live verification.
 - **Named exception (`OneMoreQuest` only):** AddonSim (`wow-client-sim`) is retired everywhere except `OneMoreQuest`, which intentionally retains AddonSim for its AddonTest integration. Do not apply `wow-ui-sim` migration or AddonSim removal to `OneMoreQuest`, and do not infer exceptions for any other addon.
 - For visual UI changes or releases, use `/see-game` and `/update-pictures`. See `skills/bootstrap-addon/references/testing-and-setup.md` for full simulator and machine-setup details.
 
