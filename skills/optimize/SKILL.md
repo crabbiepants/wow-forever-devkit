@@ -31,7 +31,7 @@ Do not edit files in Phase 1. Gather a reproducible baseline first:
    ```sh
    python3 <skill-dir>/scripts/scan-perf.py <addon-root>
    ```
-   Review every finding (`LUA-LOCALS`, `LUA-GLOBAL`, `EVENT-UNIT`, `EVENT-ONESHOT`, `ONUPDATE-ALWAYS`, `TIMER-UNGUARDED`, `ALLOC-THROWAWAY`, `HIDE-ANCHORS`, `LOCALE-GUARD`, `TOOLTIP-FASTREJECT`, `EAGER-FRAME`) and record the summary counts.
+   Review every finding (`LUA-LOCALS`, `LUA-GLOBAL`, `EVENT-UNIT`, `EVENT-ONESHOT`, `ONUPDATE-ALWAYS`, `TIMER-UNGUARDED`, `ALLOC-THROWAWAY`, `ALLOC-SELECT-LOOP`, `HIDE-ANCHORS`, `LOCALE-GUARD`, `TOOLTIP-FASTREJECT`, `STRING-FORMAT-TEXT`, `EAGER-FRAME`) and record the summary counts.
 2. **Capture a runtime baseline** using the repo's existing benchmark/test harness, or create a temporary standalone Lua 5.1 benchmark script following the template in `references/patterns.md`:
    - Call `if jit and jit.off then jit.off() end` when running under LuaJIT so timings reflect WoW's PUC Lua 5.1 interpreter.
    - Measure key workloads (login/reload, idle per second, combat/event bursts, UI open/refresh, and hot loops) using `os.clock()`, `collectgarbage("collect")` -> `collectgarbage("stop")` -> `collectgarbage("count")` delta -> `collectgarbage("restart")`, plus widget and hot WoW API call counters.
