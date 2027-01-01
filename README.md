@@ -37,7 +37,7 @@ The devkit is organized into three layers so agents stay fast, accurate, and det
 | Layer | Loaded when | What lives here |
 | :--- | :--- | :--- |
 | **Rules** ([`rules/AGENTS.md`](rules/AGENTS.md)) | **Every turn** *(kept lean at ~8 KB)* | Non-negotiable invariants: native Blizzard UI templates, no combat/secret-value hacks, verifying APIs against `Gethe/wow-ui-source`'s `forever` branch, Lua 5.1 hygiene, backward compatibility, and live-game sync discipline. |
-| **Skills** ([`skills/`](skills/)) | **On demand** *(zero upfront bloat)* | Six specialized runbooks for bootstrapping, Lua 5.1 code reviews & benchmarking, live WoW window capture, screenshot updates, guarded CurseForge releases, and GitHub story writing. |
+| **Skills** ([`skills/`](skills/)) | **On demand** *(zero upfront bloat)* | Seven specialized runbooks for bootstrapping, Lua 5.1 code reviews, CPU/memory optimization & benchmarking, live WoW window capture, screenshot updates, guarded CurseForge releases, and GitHub story writing. |
 | **Templates, scripts & CI** ([`template/`](template/), [`scripts/`](scripts/), [`.github/workflows/`](.github/workflows/)) | **Deterministic** *(enforced by code)* | One-command addon scaffolding, cross-repo drift audits, Git hooks that block bad emails or merge commits, and reusable GitHub Actions workflows. |
 
 Every child addon only needs a short local `AGENTS.md` describing its player goal, shipped files, and test commands—plus 1-line `CLAUDE.md` (`@AGENTS.md`) and `.github/copilot-instructions.md` pointers so every coding agent reads the same source of truth.
@@ -49,7 +49,8 @@ Every child addon only needs a short local `AGENTS.md` describing its player goa
 Once installed, these skills activate automatically when you ask for them (or via slash commands):
 
 - **`/bootstrap-addon`** — Spin up a brand-new WoW Forever addon from scratch, add standard templates and Git hooks to an existing repo, configure a new computer, or audit every sibling addon repo for drift in one command.
-- **`/code-review`** — A holistic architecture and performance pass tuned for Lua 5.1 and WoW Forever: catches hot-path allocations, `O(n²)` scans, stale cache invalidation, unintended `SETGLOBAL` leaks, and Lua 5.1's 200-local cap, then verifies optimizations with before/after `os.clock()` + `collectgarbage()` benchmarks.
+- **`/code-review`** - A holistic architecture, DRY, clone-cleanup, and latent-bug review tuned for Lua 5.1 and WoW Forever: catches logic/API bugs, stale cache invalidation, unintended `SETGLOBAL` leaks, and Lua 5.1's 200-local cap.
+- **`/optimize`** - A deterministic 5-phase CPU, memory, GC churn, and startup optimization pass for WoW Forever addons: runs the static perf scanner (`scan-perf.py`), applies safe behavior-preserving fixes (Track A) gated by interleaved Lua 5.1 `os.clock()` + `collectgarbage()` benchmarks, and presents behavior-affecting tradeoffs (Track B) in a numbered decision table.
 - **`/see-game`** — Takes a read-only picture of the live WoW window on macOS (`see.sh`) or Windows (`see.ps1`)—with pixel cropping, tooltip delay timers, OS-specific permission troubleshooting, and a native UI alignment/padding/clipping checklist. Never sends clicks or keys to the game.
 - **`/update-pictures`** — Diffs your Lua/XML changes since each screenshot was saved so you only retake shots affected by visible UI changes, walks through matching framing one shot at a time, and helps update your CurseForge gallery safely.
 - **`/release-curseforge`** — Full release runbook with an explicit copy-review gate (release notes, `README.md`, and CurseForge description) before bumping `.toc` versions, pushing a `v*` tag, verifying BigWigs packager zip contents, and updating live pages after CurseForge approval.

@@ -45,7 +45,7 @@ If something can't be done cleanly with what Blizzard supports, say so and leave
 - **Keep hot paths allocation-light:** hoist constant tables and helpers to module scope, reuse scratch/pooled tables and UI rows in place, and avoid per-call closures or throwaway tables.
 - **Cache smartly:** fast-reject irrelevant items with `C_Item.GetItemInfoInstant` before reading tooltips, cache expensive lookups, and invalidate unconditionally on state-change events.
 - **Clean up lifecycles & loops:** prefer native `AnimationGroup`s over `OnUpdate`, cancel/`nil` finished timers, unregister one-shot (`ADDON_LOADED`) and toggled-off events, bucket in a single pass, and skip work on hidden UI.
-- **Benchmark optimizations:** run before/after in-Lua benchmarks (`os.clock` + `collectgarbage`) and report concrete time, allocation, and hot API call numbers (use `/code-review` for the full checklist).
+- **Benchmark optimizations:** run before/after in-Lua benchmarks (`os.clock` + `collectgarbage`) and report concrete time, allocation, and hot API call numbers (use `/optimize` for dedicated profiling, static scanning, and tradeoff benchmarking; use `/code-review` for architecture, DRY, and bug reviews).
 
 ## Testing and the `OneMoreQuest` exception
 

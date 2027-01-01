@@ -22,6 +22,9 @@ sh_files=(
     "$repo/skills/see-game/scripts/see.sh"
     "$repo/template/tools/link.sh"
 )
+py_files=(
+    "$repo/skills/optimize/scripts/scan-perf.py"
+)
 hook_files=(
     "$repo/.githooks/pre-commit"
     "$repo/.githooks/pre-push"
@@ -37,7 +40,11 @@ for f in "${hook_files[@]}"; do
     sh -n "$f" || fail "sh -n failed: $f"
     [[ -x "$f" ]] || fail "Not executable: $f"
 done
-pass "bash -n / sh -n and execute bits on all scripts and hooks"
+for f in "${py_files[@]}"; do
+    python3 -m py_compile "$f" || fail "py_compile failed: $f"
+    [[ -x "$f" ]] || fail "Not executable: $f"
+done
+pass "bash -n / sh -n / py_compile and execute bits on all scripts and hooks"
 
 if command -v shellcheck >/dev/null 2>&1; then
     shellcheck -S warning "${sh_files[@]}" "${hook_files[@]}" || fail "shellcheck reported warnings"
@@ -81,7 +88,30 @@ assert width == height and width >= 128, f"Logo must be square >=128px, got {wid
 rules_path = os.path.join(repo, "rules", "AGENTS.md")
 rules_size = os.path.getsize(rules_path)
 assert rules_size <= 12000, f"rules/AGENTS.md too large ({rules_size} bytes; target <= 12000)"
-print(f"  PASS  plugin.json valid, logo PNG {width}x{height}, rules/AGENTS.md {rules_size} bytes")
+
+skills_dir = os.path.join(repo, "skills")
+skill_count = 0
+for entry in sorted(os.listdir(skills_dir)):
+    entry_path = os.path.join(skills_dir, entry)
+    if not os.path.isdir(entry_path):
+        continue
+    skill_md = os.path.join(entry_path, "SKILL.md")
+    assert os.path.isfile(skill_md), f"Missing SKILL.md in skills/{entry}"
+    with open(skill_md, "r", encoding="utf-8") as fh:
+        text = fh.read()
+    assert text.startswith("---\n"), f"skills/{entry}/SKILL.md missing YAML frontmatter"
+    fm_end = text.find("\n---", 4)
+    assert fm_end != -1, f"skills/{entry}/SKILL.md unterminated YAML frontmatter"
+    fm = text[4:fm_end]
+    name_val = None
+    for line in fm.splitlines():
+        if line.startswith("name:"):
+            name_val = line.split(":", 1)[1].strip().strip("\"'")
+            break
+    assert name_val == entry, f"skills/{entry}/SKILL.md frontmatter name '{name_val}' != dir '{entry}'"
+    skill_count += 1
+
+print(f"  PASS  plugin.json valid, logo PNG {width}x{height}, rules/AGENTS.md {rules_size} bytes, {skill_count} skills valid")
 PY
 
 echo "=== 3. wow-ui-sim version pin consistency ==="
@@ -163,5 +193,137 @@ cp -R "$tmp_dir/SampleAddon" "$tmp_dir/parent/SampleAddon"
 cp -R "$tmp_dir/OneMoreQuest" "$tmp_dir/parent/OneMoreQuest"
 "$repo/scripts/audit-addon.sh" --all "$tmp_dir/parent" >/dev/null
 pass "audit-addon.sh --all multi-repo sweep"
+
+# 5g. scan-perf.py deterministic dirty + clean fixtures
+mkdir -p "$tmp_dir/DirtyAddon/Locales"
+cat > "$tmp_dir/DirtyAddon/DirtyAddon.toc" <<'EOF'
+## Interface: 16001
+## Title: DirtyAddon
+## SavedVariables: DirtyAddonDB
+Locales/frFR.lua
+Core.lua
+EOF
+cat > "$tmp_dir/DirtyAddon/Locales/frFR.lua" <<'EOF'
+local _, ns = ...
+ns.L = { hello = "bonjour" }
+EOF
+cat > "$tmp_dir/DirtyAddon/Core.lua" <<'EOF'
+local _, ns = ...
+DirtyAddonDB = DirtyAddonDB or {}
+LeakedGlobal = 1
+
+local panel = CreateFrame("Frame", "DirtyPanel", UIParent, "ButtonFrameTemplate")
+panel:RegisterEvent("ADDON_LOADED")
+panel:RegisterEvent("UNIT_AURA")
+panel:SetScript("OnUpdate", function() end)
+C_Timer.NewTicker(1, function() end)
+
+local function badHot(...)
+    for _, v in ipairs({ 1, 2, 3 }) do
+        local x = select(v, ...)
+        local name = GetItemInfo(x)
+        panel.title:SetText(string.format("%s", tostring(name)))
+    end
+end
+
+local function layoutRows(rows)
+    for i = 1, #rows do
+        rows[i]:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -i * 20)
+        rows[i]:Hide()
+    end
+end
+EOF
+
+python3 - "$repo/skills/optimize/scripts/scan-perf.py" "$tmp_dir/DirtyAddon" <<'PY'
+import json, subprocess, sys
+
+scanner, target = sys.argv[1], sys.argv[2]
+proc = subprocess.run(
+    [sys.executable, scanner, "--format", "json", target],
+    capture_output=True, text=True, check=True,
+)
+data = json.loads(proc.stdout)
+counts = data["counts"]
+expected = {
+    "ALLOC-SELECT-LOOP",
+    "ALLOC-THROWAWAY",
+    "EAGER-FRAME",
+    "EVENT-ONESHOT",
+    "EVENT-UNIT",
+    "HIDE-ANCHORS",
+    "LOCALE-GUARD",
+    "ONUPDATE-ALWAYS",
+    "STRING-FORMAT-TEXT",
+    "TIMER-UNGUARDED",
+    "TOOLTIP-FASTREJECT",
+}
+if data["luac_status"].startswith("OK"):
+    expected.add("LUA-GLOBAL")
+    assert all(
+        f["rule_id"] != "LUA-GLOBAL" or "DirtyAddonDB" not in f["message"]
+        for f in data["findings"]
+    ), "SavedVariables global should be allowlisted"
+
+missing = expected - set(counts.keys())
+assert not missing, f"scan-perf.py missed expected rules: {sorted(missing)} (got {counts})"
+
+proc_noluac = subprocess.run(
+    [sys.executable, scanner, "--no-luac", "--format", "json", target],
+    capture_output=True, text=True, check=True,
+)
+data_noluac = json.loads(proc_noluac.stdout)
+assert data_noluac["luac_status"] == "SKIP (--no-luac)", data_noluac["luac_status"]
+PY
+
+mkdir -p "$tmp_dir/CleanAddon/Locales"
+cat > "$tmp_dir/CleanAddon/CleanAddon.toc" <<'EOF'
+## Interface: 16001
+## Title: CleanAddon
+## SavedVariables: CleanAddonDB
+Locales/frFR.lua
+Core.lua
+EOF
+cat > "$tmp_dir/CleanAddon/Locales/frFR.lua" <<'EOF'
+if GetLocale() ~= "frFR" then return end
+local _, ns = ...
+ns.L = { hello = "bonjour" }
+EOF
+cat > "$tmp_dir/CleanAddon/Core.lua" <<'EOF'
+local _, ns = ...
+CleanAddonDB = CleanAddonDB or {}
+local ITEMS = { 1, 2, 3 }
+local f = CreateFrame("Frame")
+f:RegisterEvent("ADDON_LOADED")
+f:RegisterUnitEvent("UNIT_AURA", "player")
+f:SetScript("OnEvent", function(self, event)
+    if event == "ADDON_LOADED" then
+        self:UnregisterEvent("ADDON_LOADED")
+    end
+end)
+
+local function cleanHelper(rows)
+    for i = 1, #ITEMS do
+        local id = C_Item.GetItemInfoInstant(ITEMS[i])
+        if id then
+            rows[i]:SetFormattedText("%d", id)
+        end
+        rows[i]:ClearAllPoints()
+        rows[i]:Hide()
+    end
+end
+EOF
+
+python3 - "$repo/skills/optimize/scripts/scan-perf.py" "$tmp_dir/CleanAddon" <<'PY'
+import json, subprocess, sys
+
+scanner, target = sys.argv[1], sys.argv[2]
+proc = subprocess.run(
+    [sys.executable, scanner, "--format", "json", target],
+    capture_output=True, text=True, check=True,
+)
+data = json.loads(proc.stdout)
+assert data["total_findings"] == 0, f"Expected 0 findings on CleanAddon, got: {data['findings']}"
+PY
+pass "scan-perf.py dirty and clean fixture tests"
 
 echo "All self-checks passed."

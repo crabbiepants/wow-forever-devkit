@@ -11,7 +11,7 @@ description: >-
 
 # Code Review
 
-Review the codebase holistically like a senior architect and code reviewer, focusing on real efficiency wins, cleaner structure, and latent bugs without changing user-facing behavior.
+Review the codebase holistically like a senior architect and code reviewer, focusing on real efficiency wins, cleaner structure, and latent bugs without changing user-facing behavior. For dedicated CPU/memory profiling, static perf scanning (`scan-perf.py`), interleaved Lua 5.1 benchmarking, and behavior-affecting tradeoff analysis, use `/optimize`.
 
 ## 1. Scope and Mode
 

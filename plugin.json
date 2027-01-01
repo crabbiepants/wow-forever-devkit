@@ -1,8 +1,8 @@
 {
   "name": "wow-addons",
   "displayName": "WoW Forever Devkit",
-  "description": "Shared rules, templates, audits, and skills for WoW Forever addon projects: /bootstrap-addon, /code-review, /create-story, /release-curseforge, /see-game, and /update-pictures.",
-  "version": "1.0.0",
+  "description": "Shared rules, templates, audits, and skills for WoW Forever addon projects: /bootstrap-addon, /code-review, /create-story, /optimize, /release-curseforge, /see-game, and /update-pictures.",
+  "version": "1.1.0",
   "author": {
     "name": "crabbiepants",
     "url": "https://github.com/crabbiepants"
